@@ -15,4 +15,9 @@
 
     <PackageReference Include="Stride.Core.Assets.CompilerApp" Version="4.3.0.2507" IncludeAssets="build;buildTransitive" />
   </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Doprez.Stride.GeometryReading\Doprez.Stride.GeometryReading.csproj" />
+    <ProjectReference Include="..\Doprez.Stride.GeometryReading.Debug\Doprez.Stride.GeometryReading.Debug.csproj" />
+  </ItemGroup>
 </Project>

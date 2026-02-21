@@ -11,10 +11,15 @@ using Stride.Rendering;
 namespace Doprez.Stride.GeometryReading.Bepu;
 
 /// <summary>
-/// Used to determine static geometry/shapes that can be used with a navigation mesh.
+/// Reads geometry data from Bepu physics <see cref="StaticComponent"/> colliders on an entity.
+/// Supports compound colliders (box, sphere, capsule, cylinder, convex hull) and mesh colliders.
 /// </summary>
 public class BepuGeometryReader : GeometryReader
 {
+    /// <summary>
+    /// Filter mask to determine which collision layers to include when reading geometry.
+    /// Defaults to <see cref="CollisionMask.Everything"/>.
+    /// </summary>
     public CollisionMask CollidersToInclude { get; set; } = CollisionMask.Everything;
 
     private readonly Logger _logger = GlobalLogger.GetLogger(nameof(BepuGeometryReader));
@@ -28,7 +33,6 @@ public class BepuGeometryReader : GeometryReader
     public override bool TryGetTransformedShapeInfo(Entity entity, out GeometryData shapeData)
     {
         var collidable = entity.Get<CollidableComponent>();
-        bool isNull = false;
 
         // Only use StaticColliders for the nav mesh build.
         if (collidable is not StaticComponent)
@@ -47,17 +51,15 @@ public class BepuGeometryReader : GeometryReader
 
         if (collidable.Collider is CompoundCollider compoundCollider)
         {
-            shapeData = GetCompoundGeometry(compoundCollider, collidable.Entity.Transform.WorldMatrix)!;
-            isNull = shapeData != null;
-            shapeData ??= new();
-            return isNull;
+            var result = GetCompoundGeometry(compoundCollider, collidable.Entity.Transform.WorldMatrix);
+            shapeData = result ?? new();
+            return result != null;
         }
         else if (collidable.Collider is MeshCollider meshCollider)
         {
-            shapeData = GetMeshGeometry(meshCollider, collidable.Entity.Transform.WorldMatrix)!;
-            isNull = shapeData != null;
-            shapeData ??= new();
-            return isNull;
+            var result = GetMeshGeometry(meshCollider, collidable.Entity.Transform.WorldMatrix);
+            shapeData = result ?? new();
+            return result != null;
         }
 
         _logger.Error($"Problem getting info from collider type {collidable.Collider.GetType().Name} for entity {collidable.Entity.Name}.");
@@ -69,6 +71,10 @@ public class BepuGeometryReader : GeometryReader
     {
         var geometry = new GeometryData();
 
+        // Decompose the entity world transform once, outside the loop.
+        worldTransform.Decompose(out _, out Matrix worldRotation, out var worldTranslation);
+        worldRotation.TranslationVector = worldTranslation;
+
         foreach (var collider in compoundCollider.Colliders)
         {
             var position = collider.PositionLocal;
@@ -76,30 +82,27 @@ public class BepuGeometryReader : GeometryReader
             var scale = Vector3.One; // Assuming uniform scale.
 
             Matrix.Transformation(ref scale, ref rotation, ref position, out var localMatrix);
-            worldTransform.Decompose(out _, out Matrix worldMatrix, out var translation);
-            // The worldMatrix at this point is only the rotation.
-            worldMatrix.TranslationVector = translation; // Apply the translation from the world transform to the world matrix.
-            worldTransform = localMatrix * worldMatrix;// Combine local collider matrix and entity world matrix.
+            var colliderTransform = localMatrix * worldRotation;
 
             if (collider is BoxCollider boxCollider)
             {
                 var box = GeometricPrimitive.Cube.New(boxCollider.Size, toLeftHanded: true);
-                geometry.AppendMeshData(box, worldTransform);
+                geometry.AppendMeshData(box, colliderTransform);
             }
             else if (collider is SphereCollider sphereCollider)
             {
                 var sphere = GeometricPrimitive.Sphere.New(sphereCollider.Radius, toLeftHanded: true);
-                geometry.AppendMeshData(sphere, worldTransform);
+                geometry.AppendMeshData(sphere, colliderTransform);
             }
             else if (collider is CapsuleCollider capsuleCollider)
             {
                 var capsule = GeometricPrimitive.Capsule.New(capsuleCollider.Radius, capsuleCollider.Length, toLeftHanded: true);
-                geometry.AppendMeshData(capsule, worldTransform);
+                geometry.AppendMeshData(capsule, colliderTransform);
             }
             else if (collider is CylinderCollider cylinderCollider)
             {
                 var cylinder = GeometricPrimitive.Cylinder.New(cylinderCollider.Radius, cylinderCollider.Length, toLeftHanded: true);
-                geometry.AppendMeshData(cylinder, worldTransform);
+                geometry.AppendMeshData(cylinder, colliderTransform);
             }
             else if (collider is ConvexHullCollider convexHullCollider)
             {
@@ -107,8 +110,8 @@ public class BepuGeometryReader : GeometryReader
                 {
                     foreach (var hull in mesh.Hulls)
                     {
-                        // Convert ReadOnlySpan<uint> to int[] before passing to AppendArrays
-                        geometry.AppendArrays(hull.Points, hull.Indices.ToArray().Select(i => (int)i).ToArray(), worldTransform);
+                        var hullIndices = ConvertUIntToIntArray(hull.Indices);
+                        geometry.AppendArrays(hull.Points, hullIndices, colliderTransform);
                     }
                 }
             }
@@ -134,12 +137,26 @@ public class BepuGeometryReader : GeometryReader
             return null;
         }
 
-        geometry.AppendArrays(vertices, indices.ToArray().Select(i => (int)i).ToArray(), worldTransform);
+        geometry.AppendArrays(vertices, indices, worldTransform);
 
         return geometry;
     }
 
-    private static unsafe (Vector3[] vertices, uint[] indices) GetMeshData(Model model, IGame game)
+    /// <summary>
+    /// Converts a <see cref="ReadOnlySpan{T}"/> of <see langword="uint"/> indices to an <see langword="int"/> array
+    /// without intermediate LINQ allocations.
+    /// </summary>
+    private static int[] ConvertUIntToIntArray(ReadOnlySpan<uint> source)
+    {
+        var result = new int[source.Length];
+        for (int i = 0; i < source.Length; i++)
+        {
+            result[i] = (int)source[i];
+        }
+        return result;
+    }
+
+    private static unsafe (Vector3[] vertices, int[] indices) GetMeshData(Model model, IGame game)
     {
         int totalVertices = 0, totalIndices = 0;
         foreach (var meshData in model.Meshes)
@@ -148,8 +165,9 @@ public class BepuGeometryReader : GeometryReader
             totalIndices += meshData.Draw.IndexBuffer.Count;
         }
 
-        var combinedVertices = new List<Vector3>(totalVertices);
-        var combinedIndices = new List<uint>(totalIndices);
+        var combinedVertices = new Vector3[totalVertices];
+        var combinedIndices = new int[totalIndices];
+        int vertexOffset = 0, indexOffset = 0;
 
         foreach (var meshData in model.Meshes)
         {
@@ -160,11 +178,10 @@ public class BepuGeometryReader : GeometryReader
 
             if ((verticesBytes?.Length ?? 0) == 0 || (indicesBytes?.Length ?? 0) == 0)
             {
-                // returns empty lists if there is an issue
-                return (combinedVertices.ToArray(), combinedIndices.ToArray());
+                return (combinedVertices[..vertexOffset], combinedIndices[..indexOffset]);
             }
 
-            int vertMappingStart = combinedVertices.Count;
+            int vertMappingStart = vertexOffset;
 
             fixed (byte* bytePtr = verticesBytes)
             {
@@ -173,9 +190,7 @@ public class BepuGeometryReader : GeometryReader
                 int stride = vBindings.Declaration.VertexStride;
                 for (int i = 0, vHead = vBindings.Offset; i < count; i++, vHead += stride)
                 {
-                    var pos = *(Vector3*)(bytePtr + vHead);
-
-                    combinedVertices.Add(pos);
+                    combinedVertices[vertexOffset++] = *(Vector3*)(bytePtr + vHead);
                 }
             }
 
@@ -185,19 +200,19 @@ public class BepuGeometryReader : GeometryReader
                 {
                     foreach (int i in new Span<int>(bytePtr + meshData.Draw.IndexBuffer.Offset, meshData.Draw.IndexBuffer.Count))
                     {
-                        combinedIndices.Add((uint)(vertMappingStart + i));
+                        combinedIndices[indexOffset++] = vertMappingStart + i;
                     }
                 }
                 else
                 {
                     foreach (ushort i in new Span<ushort>(bytePtr + meshData.Draw.IndexBuffer.Offset, meshData.Draw.IndexBuffer.Count))
                     {
-                        combinedIndices.Add((uint)(vertMappingStart + i));
+                        combinedIndices[indexOffset++] = vertMappingStart + i;
                     }
                 }
             }
         }
 
-        return (combinedVertices.ToArray(), combinedIndices.ToArray());
+        return (combinedVertices, combinedIndices);
     }
 }

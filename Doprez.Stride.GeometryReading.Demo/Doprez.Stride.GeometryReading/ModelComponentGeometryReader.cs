@@ -10,17 +10,20 @@ namespace Doprez.Stride.GeometryReading;
 /// <summary>
 /// Reads geometry data from a <see cref="ModelComponent"/> on an entity.
 /// This reader is always available in a Stride project since <see cref="ModelComponent"/> is part of the core engine.
+/// Extracts vertex positions and indices from the model's GPU buffers.
 /// </summary>
 public class ModelComponentGeometryReader : GeometryReader
 {
     private readonly Logger _logger = GlobalLogger.GetLogger(nameof(ModelComponentGeometryReader));
 
+    /// <inheritdoc/>
     public override bool TryGetComponent(Entity entity, out EntityComponent component)
     {
         component = entity.Get<ModelComponent>();
         return component != null;
     }
 
+    /// <inheritdoc/>
     public override bool TryGetTransformedShapeInfo(Entity entity, out GeometryData shapeData)
     {
         var modelComponent = entity.Get<ModelComponent>();
@@ -64,8 +67,9 @@ public class ModelComponentGeometryReader : GeometryReader
             totalIndices += meshData.Draw.IndexBuffer.Count;
         }
 
-        var combinedVertices = new List<Vector3>(totalVertices);
-        var combinedIndices = new List<int>(totalIndices);
+        var combinedVertices = new Vector3[totalVertices];
+        var combinedIndices = new int[totalIndices];
+        int vertexOffset = 0, indexOffset = 0;
 
         foreach (var meshData in model.Meshes)
         {
@@ -76,10 +80,10 @@ public class ModelComponentGeometryReader : GeometryReader
 
             if ((verticesBytes?.Length ?? 0) == 0 || (indicesBytes?.Length ?? 0) == 0)
             {
-                return (combinedVertices.ToArray(), combinedIndices.ToArray());
+                return (combinedVertices[..vertexOffset], combinedIndices[..indexOffset]);
             }
 
-            int vertMappingStart = combinedVertices.Count;
+            int vertMappingStart = vertexOffset;
 
             fixed (byte* bytePtr = verticesBytes)
             {
@@ -88,8 +92,7 @@ public class ModelComponentGeometryReader : GeometryReader
                 int stride = vBindings.Declaration.VertexStride;
                 for (int i = 0, vHead = vBindings.Offset; i < count; i++, vHead += stride)
                 {
-                    var pos = *(Vector3*)(bytePtr + vHead);
-                    combinedVertices.Add(pos);
+                    combinedVertices[vertexOffset++] = *(Vector3*)(bytePtr + vHead);
                 }
             }
 
@@ -99,19 +102,19 @@ public class ModelComponentGeometryReader : GeometryReader
                 {
                     foreach (int i in new Span<int>(bytePtr + meshData.Draw.IndexBuffer.Offset, meshData.Draw.IndexBuffer.Count))
                     {
-                        combinedIndices.Add(vertMappingStart + i);
+                        combinedIndices[indexOffset++] = vertMappingStart + i;
                     }
                 }
                 else
                 {
                     foreach (ushort i in new Span<ushort>(bytePtr + meshData.Draw.IndexBuffer.Offset, meshData.Draw.IndexBuffer.Count))
                     {
-                        combinedIndices.Add(vertMappingStart + i);
+                        combinedIndices[indexOffset++] = vertMappingStart + i;
                     }
                 }
             }
         }
 
-        return (combinedVertices.ToArray(), combinedIndices.ToArray());
+        return (combinedVertices, combinedIndices);
     }
 }

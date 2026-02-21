@@ -7,13 +7,18 @@ using Stride.Physics;
 namespace Doprez.Stride.GeometryReading.Bullet;
 
 /// <summary>
-/// Used to determine static geometry/shapes that can be used with a navigation mesh.
+/// Reads geometry data from Bullet physics <see cref="StaticColliderComponent"/> collider shapes on an entity.
+/// Supports box, sphere, cylinder, capsule, cone, convex hull, static mesh, heightfield, and compound collider shapes.
 /// </summary>
 public class BulletGeometryReader : GeometryReader
 {
+    /// <summary>
+    /// Filter mask to determine which collision groups to include when reading geometry.
+    /// Defaults to <see cref="CollisionFilterGroups.AllFilter"/>.
+    /// </summary>
     public CollisionFilterGroups CollidersToInclude { get; set; } = CollisionFilterGroups.AllFilter;
 
-    private readonly Logger _logger = GlobalLogger.GetLogger(nameof(BulletGeometryReader));
+    private static readonly Logger _logger = GlobalLogger.GetLogger(nameof(BulletGeometryReader));
 
     public override bool TryGetComponent(Entity entity, out EntityComponent component)
     {
@@ -111,19 +116,9 @@ public class BulletGeometryReader : GeometryReader
             }
             else if (shapeType == typeof(StaticPlaneColliderShape))
             {
-                var planeShape = (StaticPlaneColliderShape)shape;
-                var planeDesc = GetColliderShapeDesc<StaticPlaneColliderShapeDesc>(planeShape.Description);
-                Matrix transform = worldTransform;
-
-                Plane plane = new(planeDesc.Normal, planeDesc.Offset)
-                {
-                    // Pre-Transform plane parameters
-                    Normal = Vector3.TransformNormal(planeDesc.Normal, transform)
-                };
-                plane.Normal.Normalize();
-                plane.D += Vector3.Dot(transform.TranslationVector, plane.Normal);
-
-                //colliderData.Planes.Add(plane);
+                // Static planes are infinite and cannot be represented as triangle geometry.
+                // Log a warning so users know this collider is being skipped.
+                _logger.Warning($"StaticPlaneColliderShape is not supported for geometry extraction (infinite plane). Skipping.");
             }
             else if (shapeType == typeof(ConvexHullColliderShape))
             {
@@ -140,7 +135,14 @@ public class BulletGeometryReader : GeometryReader
                     indices[i + 1] = (int)hull.Indices[i + 2];
                 }
 
-                geometry.AppendArrays(hull.Points.ToArray(), indices, transform);
+                // Copy hull points into an array without using LINQ ToArray
+                var hullPoints = new Vector3[hull.Points.Count];
+                for (int i = 0; i < hull.Points.Count; i++)
+                {
+                    hullPoints[i] = hull.Points[i];
+                }
+
+                geometry.AppendArrays(hullPoints, indices, transform);
             }
             else if (shapeType == typeof(StaticMeshColliderShape))
             {

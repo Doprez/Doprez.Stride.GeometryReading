@@ -13,6 +13,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Doprez.Stride.GeometryReadi
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Doprez.Stride.GeometryReading.Bepu", "Doprez.Stride.GeometryReading.Bepu\Doprez.Stride.GeometryReading.Bepu.csproj", "{F37D588D-4CF6-4204-849C-FE296E065209}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Doprez.Stride.GeometryReading.Debug", "Doprez.Stride.GeometryReading.Debug\Doprez.Stride.GeometryReading.Debug.csproj", "{B1A2C3D4-E5F6-7890-ABCD-EF1234567890}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -39,6 +41,10 @@ Global
 		{F37D588D-4CF6-4204-849C-FE296E065209}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{F37D588D-4CF6-4204-849C-FE296E065209}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{F37D588D-4CF6-4204-849C-FE296E065209}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B1A2C3D4-E5F6-7890-ABCD-EF1234567890}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B1A2C3D4-E5F6-7890-ABCD-EF1234567890}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B1A2C3D4-E5F6-7890-ABCD-EF1234567890}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B1A2C3D4-E5F6-7890-ABCD-EF1234567890}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
