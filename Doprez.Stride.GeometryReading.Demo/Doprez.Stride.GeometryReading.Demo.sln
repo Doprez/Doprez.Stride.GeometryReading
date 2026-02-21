@@ -1,0 +1,49 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 18
+VisualStudioVersion = 18.3.11512.155 d18.3
+MinimumVisualStudioVersion = 16.0.0.0
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Doprez.Stride.GeometryReading.Demo.Windows", "Doprez.Stride.GeometryReading.Demo.Windows\Doprez.Stride.GeometryReading.Demo.Windows.csproj", "{451634C5-6003-485A-A793-4A61E32D7987}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Doprez.Stride.GeometryReading.Demo", "Doprez.Stride.GeometryReading.Demo\Doprez.Stride.GeometryReading.Demo.csproj", "{A57FA4A0-1398-4D6E-B690-542CA0B1A473}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Doprez.Stride.GeometryReading", "Doprez.Stride.GeometryReading\Doprez.Stride.GeometryReading.csproj", "{E7F8C3A1-5802-4649-8460-02EA121C22E2}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Doprez.Stride.GeometryReading.Bullet", "Doprez.Stride.GeometryReading.Bullet\Doprez.Stride.GeometryReading.Bullet.csproj", "{CDE1FC41-E560-4882-A6AE-558AF464805C}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Doprez.Stride.GeometryReading.Bepu", "Doprez.Stride.GeometryReading.Bepu\Doprez.Stride.GeometryReading.Bepu.csproj", "{F37D588D-4CF6-4204-849C-FE296E065209}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{451634C5-6003-485A-A793-4A61E32D7987}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{451634C5-6003-485A-A793-4A61E32D7987}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{451634C5-6003-485A-A793-4A61E32D7987}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{451634C5-6003-485A-A793-4A61E32D7987}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A57FA4A0-1398-4D6E-B690-542CA0B1A473}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A57FA4A0-1398-4D6E-B690-542CA0B1A473}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A57FA4A0-1398-4D6E-B690-542CA0B1A473}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A57FA4A0-1398-4D6E-B690-542CA0B1A473}.Release|Any CPU.Build.0 = Release|Any CPU
+		{E7F8C3A1-5802-4649-8460-02EA121C22E2}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{E7F8C3A1-5802-4649-8460-02EA121C22E2}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{E7F8C3A1-5802-4649-8460-02EA121C22E2}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{E7F8C3A1-5802-4649-8460-02EA121C22E2}.Release|Any CPU.Build.0 = Release|Any CPU
+		{CDE1FC41-E560-4882-A6AE-558AF464805C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{CDE1FC41-E560-4882-A6AE-558AF464805C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{CDE1FC41-E560-4882-A6AE-558AF464805C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{CDE1FC41-E560-4882-A6AE-558AF464805C}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F37D588D-4CF6-4204-849C-FE296E065209}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F37D588D-4CF6-4204-849C-FE296E065209}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F37D588D-4CF6-4204-849C-FE296E065209}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F37D588D-4CF6-4204-849C-FE296E065209}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {35025605-3306-41E3-B1BD-F1C3B6EFE72B}
+	EndGlobalSection
+EndGlobal
